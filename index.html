@@ -600,6 +600,15 @@
     .desk-nav-link { font-family: 'Jost', sans-serif; font-size: 13px; letter-spacing: 0.6px; color: var(--dark); cursor: pointer; text-decoration: none; transition: color 0.15s; white-space: nowrap; }
     .desk-nav-link:hover { color: var(--gold); }
   }
+
+/* Product sharing: compact card action and accessible modal share control */
+.product-share-btn { border:1px solid #dfd4ca; background:#fff; color:#48352e; width:37px; height:37px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; cursor:pointer; flex-shrink:0; }
+.product-share-btn:hover, .product-share-btn:focus-visible { background:#f9f0e9; border-color:#b99976; }
+.product-share-btn svg { width:17px; height:17px; }
+.modal-share-btn { border:1px solid #dfd4ca; background:#fff; color:#48352e; padding:10px 14px; display:inline-flex; gap:7px; align-items:center; justify-content:center; cursor:pointer; font:inherit; font-size:12px; }
+.modal-share-btn:hover, .modal-share-btn:focus-visible { background:#f9f0e9; }
+.modal-share-btn svg { width:16px; height:16px; }
+.product-share-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:99999; background:#332b27; color:#fff; padding:11px 17px; border-radius:6px; box-shadow:0 4px 18px #0002; font-size:13px; }
 </style>
 <link rel="stylesheet" href="christmas.css?v=20261119-mobilefinal">
 </head>
@@ -805,6 +814,7 @@
         <div id="modalPricing"></div>
         <div class="modal-buybar">
           <div class="buybar-total" id="buybarTotal"></div>
+          <button class="modal-share-btn" type="button" onclick="shareProduct(modalProduct.id)" aria-label="Share this product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.2M8.7 13.3l6.6 4.2"/></svg><span>Share</span></button>
           <button class="modal-add-btn" id="modalAddBtn" onclick="addFromModal()">Add to cart</button>
         </div>
       </div>
@@ -1735,6 +1745,7 @@ function renderProducts() {
         </div>
         <div class="product-footer">
           <div class="product-price">${displayPrice}</div>
+          <button class="product-share-btn" type="button" onclick="shareProduct(${p.id})" aria-label="Share ${esc(p.name)}" title="Share this gift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.2M8.7 13.3l6.6 4.2"/></svg></button>
           <button class="view-btn ${inCart?'added':''}" onclick="quickAddToCart(${p.id})">
             ${p.options && p.options.length ? 'View options' : (inCart ? '✓ Added' : 'Add to cart')}
           </button>
@@ -1765,6 +1776,34 @@ function quickAddToCart(id) {
   else { cart.push({ ...product, cartKey: key, optionName: null, basePrice: product.price, addOns: [], qty: 1 }); }
   track('add_to_cart', { item_id: String(id), item_name: product.name, value: product.price, currency: 'ZAR' });
   updateCart(); renderProducts(); bumpCart();
+}
+
+
+/* Share a direct link to a gift via the device share sheet, or copy the link. */
+async function shareProduct(id) {
+  const p = products.find(item => item.id === id);
+  if (!p) return;
+  const url = new URL(location.pathname, location.origin);
+  url.hash = 'gift-' + id;
+  const data = { title: p.name + ' | Kadash Gifts', text: 'Look at this personalised gift from Kadash Gifts: ' + p.name, url: url.href };
+  if (navigator.share) {
+    try { await navigator.share(data); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(data.text + '\\n' + data.url);
+    else {
+      const field = document.createElement('textarea');
+      field.value = data.text + '\\n' + data.url;
+      field.style.position = 'fixed'; field.style.opacity = '0';
+      document.body.appendChild(field); field.select();
+      const copied = document.execCommand('copy'); field.remove();
+      if (!copied) throw new Error('Copy unavailable');
+    }
+    const toast = document.createElement('div');
+    toast.className = 'product-share-toast'; toast.textContent = 'Gift link copied — ready to share!';
+    document.body.appendChild(toast); setTimeout(() => toast.remove(), 2500);
+  } catch (_) { window.prompt('Copy this gift link:', data.url); }
 }
 
 /* ═══ PRODUCT MODAL + DEEP LINKS (#gift-ID) ═══ */
