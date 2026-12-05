@@ -21,7 +21,7 @@
 
     musicSrc: "audio/christmas.mp3",
     musicCredit: "",           // e.g. "Music: Title by Artist, CC BY 4.0". Leave empty if no credit is required.
-    musicVolume: 0.12,
+    musicVolume: 0.05,
 
     waNumber: "27738383486",
 
