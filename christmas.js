@@ -46,6 +46,22 @@
       topBar.style.fontSize = "12px";
     }
 
+    var originalWindowOpen = window.open;
+    window.open = function (url) {
+      try {
+        if (typeof url === "string" && url.indexOf("https://wa.me/") === 0) {
+          var orderUrl = new URL(url);
+          var orderText = orderUrl.searchParams.get("text") || "";
+          if (orderText.indexOf("processing resumes on 10 January 2027") === -1) {
+            orderText += "\\n\\nPlease note: order processing and fulfilment resume on 10 January 2027.";
+            orderUrl.searchParams.set("text", orderText);
+            url = orderUrl.toString();
+          }
+        }
+      } catch (e) { /* Keep the original WhatsApp link if parsing fails. */ }
+      return originalWindowOpen.apply(window, arguments.length > 1 ? [url].concat(Array.prototype.slice.call(arguments, 1)) : [url]);
+    };
+
     var nav = document.querySelector("body > nav");
     if (nav && !document.getElementById("kadashClosureNotice")) {
       var notice = document.createElement("section");
